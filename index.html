@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本語 Study Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Light Mode Colors */
+            --bg-primary: #f5f0e8;
+            --bg-secondary: #ede6db;
+            --bg-card: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-muted: #888888;
+            --text-subtle: #999999;
+            --border-color: #e0e0e0;
+            --border-light: #f0f0f0;
+            --shadow-color: rgba(0, 0, 0, 0.06);
+            --shadow-hover: rgba(0, 0, 0, 0.1);
+            --accent-green: #5a8f6a;
+            --accent-green-dark: #4a7f5a;
+            --accent-gold: #c9a959;
+            --category-srs: #6b8e7a;
+            --category-anime: #a3c4a8;
+            --category-youtube: #8fb996;
+            --category-manga: #c9a959;
+            --category-ln: #d4b86a;
+            --category-listening: #5a8f6a;
+            --category-game: #7ab08a;
+            --category-extra: #e6d5a8;
+            --progress-bg: #c8e6c9;
+            --input-bg: #ffffff;
+            --select-border: #ddd;
+            --table-border: #f0f0f0;
+            --goal-gradient-start: #e8f5ec;
+            --goal-gradient-end: #d4edda;
+            --srs-fill: rgba(90, 143, 106, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1f1b;
+            --bg-secondary: #242a26;
+            --bg-card: #2d352f;
+            --text-primary: #e8e4dc;
+            --text-secondary: #a8a89c;
+            --text-muted: #888880;
+            --text-subtle: #6e6e68;
+            --border-color: #3d453f;
+            --border-light: #353a33;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --shadow-hover: rgba(0, 0, 0, 0.4);
+            --accent-green: #7ab08a;
+            --accent-green-dark: #6a9f7a;
+            --accent-gold: #d4b86a;
+            --category-srs: #7ab08a;
+            --category-anime: #b5d4b8;
+            --category-youtube: #a3cfad;
+            --category-manga: #d4b86a;
+            --category-ln: #dec879;
+            --category-listening: #7ab08a;
+            --category-game: #8fc4a0;
+            --category-extra: #e6d5a8;
+            --progress-bg: #3d4d3f;
+            --input-bg: #2d352f;
+            --select-border: #4a5248;
+            --table-border: #353a33;
+            --goal-gradient-start: #2d3f32;
+            --goal-gradient-end: #364f3a;
+            --srs-fill: rgba(122, 176, 138, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+        }
+        .header h1 { font-size: 28px; color: var(--accent-green); }
+        .header h1 span { color: var(--accent-gold); }
+        .header-info { color: var(--text-secondary); font-size: 14px; }
+        .upload-section {
+            display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+        }
+        .upload-btn {
+            background: var(--accent-green); color: white; padding: 10px 20px;
+            border: none; border-radius: 8px; cursor: pointer; font-weight: 500;
+            transition: background-color 0.2s ease;
+        }
+        .upload-btn:hover { background: var(--accent-green-dark); }
+        
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            padding: 10px 14px; border-radius: 8px; cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text-secondary); font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        .theme-toggle:hover {
+            background: var(--bg-secondary); border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+        .theme-toggle svg { width: 18px; height: 18px; }
+        .theme-toggle .sun-icon { display: none; }
+        .theme-toggle .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle .moon-icon { display: none; }
+        
+        /* Date Filter */
+        .date-filter { display: flex; gap: 8px; align-items: center; }
+        .date-filter select {
+            padding: 8px 16px; border: 1px solid var(--select-border); border-radius: 8px;
+            background: var(--input-bg); font-size: 14px; cursor: pointer;
+            color: var(--text-primary); transition: border-color 0.2s ease;
+        }
+        .date-filter select:hover { border-color: var(--accent-green); }
+        .date-filter select:focus { outline: none; border-color: var(--accent-green); }
+        .filter-separator { color: var(--text-muted); }
+        
+        /* Stats Row */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--bg-card); padding: 20px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover { box-shadow: 0 4px 12px var(--shadow-hover); }
+        .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+        .stat-value { font-size: 28px; font-weight: 600; color: var(--accent-green); }
+        .stat-sub { font-size: 12px; color: var(--text-subtle); margin-top: 4px; }
+        .stat-icon { float: right; font-size: 24px; opacity: 0.6; }
+        
+        /* Main Grid */
+        .main-grid {
+            display: grid; grid-template-columns: 280px 1fr; gap: 24px;
+        }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+        
+        /* Categories */
+        .categories-card {
+            background: var(--bg-card); padding: 20px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .categories-card h3 { margin-bottom: 16px; color: var(--text-primary); font-size: 16px; }
+        .category-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 0; border-bottom: 1px solid var(--border-light);
+        }
+        .category-item:last-child { border-bottom: none; }
+        .category-left { display: flex; align-items: center; gap: 12px; }
+        .category-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .category-name { font-weight: 500; }
+        .category-value { font-weight: 600; color: var(--accent-green); }
+        
+        /* Analytics */
+        .analytics-card {
+            background: var(--bg-card); padding: 24px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .analytics-card h3 { margin-bottom: 8px; color: var(--text-primary); font-size: 16px; }
+        .analytics-sub { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+        .analytics-grid { display: grid; grid-template-columns: 250px 1fr; gap: 32px; align-items: center; }
+        @media (max-width: 700px) { .analytics-grid { grid-template-columns: 1fr; } }
+        .chart-container { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+        .chart-center {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .chart-center-value { font-size: 24px; font-weight: 600; color: var(--accent-green); }
+        .chart-center-label { font-size: 12px; color: var(--text-muted); }
+        
+        /* Legend with Scaled Bars */
+        .legend { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+        .legend-item { display: flex; align-items: center; width: 100%; }
+        .legend-left { display: flex; align-items: center; gap: 10px; width: 90px; flex-shrink: 0; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .legend-name { font-size: 14px; }
+        .legend-bar { flex: 1; height: 6px; background: var(--border-light); border-radius: 3px; margin: 0 12px; min-width: 80px; }
+        .legend-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+        .legend-percent { font-size: 13px; color: var(--text-muted); width: 40px; text-align: right; flex-shrink: 0; }
+        .legend-time { font-size: 13px; font-weight: 500; width: 85px; text-align: right; white-space: nowrap; flex-shrink: 0; }
+        
+        /* Goals Section */
+        .goals-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        @media (max-width: 700px) { .goals-row { grid-template-columns: 1fr; } }
+        .goal-card {
+            background: linear-gradient(135deg, var(--goal-gradient-start) 0%, var(--goal-gradient-end) 100%);
+            padding: 20px; border-radius: 16px; display: flex; align-items: center; gap: 20px;
+            transition: background 0.3s ease;
+        }
+        .goal-progress {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: conic-gradient(var(--accent-green) var(--progress), var(--progress-bg) 0);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .goal-progress-inner {
+            width: 54px; height: 54px; border-radius: 50%; background: var(--bg-card);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 14px; color: var(--accent-green);
+        }
+        .goal-info h4 { font-size: 15px; margin-bottom: 4px; color: var(--text-primary); }
+        .goal-info p { font-size: 13px; color: var(--text-secondary); }
+        
+        /* SRS Card */
+        .srs-card {
+            background: var(--bg-card); padding: 24px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color); margin-bottom: 24px;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .srs-card h3 { margin-bottom: 8px; color: var(--text-primary); font-size: 16px; }
+        .srs-sub { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+        .srs-chart-container { position: relative; height: 200px; }
+        
+        /* Extra Stats */
+        .extra-stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-top: 24px;
+        }
+        .extra-stat {
+            background: var(--bg-card); padding: 16px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .extra-stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+        .extra-stat-value { font-size: 20px; font-weight: 600; color: var(--accent-green); }
+        
+        /* Sessions Table */
+        .sessions-card {
+            background: var(--bg-card); padding: 24px; border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow-color); margin-top: 24px;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .sessions-card h3 { margin-bottom: 16px; color: var(--text-primary); }
+        .sessions-table { width: 100%; border-collapse: collapse; }
+        .sessions-table th, .sessions-table td {
+            padding: 12px; text-align: left; border-bottom: 1px solid var(--table-border);
+        }
+        .sessions-table th { 
+            font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 500; 
+        }
+        .sessions-table tbody tr { transition: background-color 0.2s ease; }
+        .sessions-table tbody tr:hover { background-color: var(--bg-secondary); }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-muted);
+        }
+        .empty-state h2 { color: var(--accent-green); margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>日本語 <span>Study Tracker</span></h1>
+                <div class="header-info" id="dateInfo">Upload a CSV to get started</div>
+            </div>
+            <div class="upload-section">
+                <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                <div class="date-filter" id="dateFilter" style="display:none;">
+                    <select id="yearSelect" onchange="handleYearChange()"></select>
+                    <span class="filter-separator">/</span>
+                    <select id="monthSelect" onchange="filterByDate()">
+                        <option value="all">All Months</option>
+                    </select>
+                </div>
+                <input type="file" id="csvInput" accept=".csv" style="display:none;" onchange="handleFile(this)">
+                <button class="upload-btn" onclick="document.getElementById('csvInput').click()">📁 Upload CSV</button>
+            </div>
+        </div>
+        
+        <div id="content">
+            <div class="empty-state">
+                <h2>Welcome to your Study Tracker</h2>
+                <p>Upload your Japanese Immersion Log CSV file to see your statistics</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let srsChart = null;
+        const categoryColors = {
+            'SRS': '#6b8e7a',
+            'Anime': '#a3c4a8',
+            'Youtube': '#8fb996',
+            'Manga': '#c9a959',
+            'LN': '#d4b86a',
+            'Listening': '#5a8f6a',
+            'Game': '#7ab08a',
+            'Extra Reading': '#e6d5a8'
+        };
+
+        // Theme management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            // Re-render charts with new colors
+            if (filteredData.length > 0) {
+                renderDashboard();
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(l => l.trim());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(',');
+                if (cols.length < 12) continue;
+                const dateStr = cols[0];
+                if (!dateStr || !/^\d{2}\.\d{2}\.\d{4}$/.test(dateStr)) continue;
+                const [d, m, y] = dateStr.split('.');
+                const date = new Date(y, m - 1, d);
+                const total = parseFloat(cols[11]) || 0;
+                if (total === 0) continue;
+                data.push({
+                    date, dateStr,
+                    srs: parseFloat(cols[3]) || 0,
+                    anime: parseFloat(cols[4]) || 0,
+                    youtube: parseFloat(cols[5]) || 0,
+                    manga: parseFloat(cols[6]) || 0,
+                    ln: parseFloat(cols[7]) || 0,
+                    extraReading: parseFloat(cols[8]) || 0,
+                    listening: parseFloat(cols[9]) || 0,
+                    game: parseFloat(cols[10]) || 0,
+                    total,
+                    srsPercent: parseFloat(cols[2]) || null,
+                    readingTotal: parseFloat(cols[13]) || 0,
+                    watchingTotal: parseFloat(cols[14]) || 0,
+                    hours: parseFloat(cols[15]) || 0
+                });
+            }
+            return data.sort((a, b) => a.date - b.date);
+        }
+
+        function formatTime(mins) {
+            const h = Math.floor(mins / 60);
+            const m = Math.round(mins % 60);
+            return h > 0 ? `${h}h ${m}m` : `${m}m`;
+        }
+
+        function calculateStreak(data) {
+            if (!data.length) return 0;
+            let streak = 0;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const sorted = [...data].sort((a, b) => b.date - a.date);
+            let checkDate = new Date(today);
+            
+            for (const entry of sorted) {
+                const entryDate = new Date(entry.date);
+                entryDate.setHours(0, 0, 0, 0);
+                const diff = Math.floor((checkDate - entryDate) / (1000 * 60 * 60 * 24));
+                if (diff <= 1) {
+                    streak++;
+                    checkDate = entryDate;
+                } else {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        function getYears(data) {
+            const years = [...new Set(data.map(d => d.date.getFullYear()))];
+            return years.sort((a, b) => b - a);
+        }
+
+        function getMonthsForYear(data, year) {
+            const months = [...new Set(data
+                .filter(d => d.date.getFullYear() == year)
+                .map(d => d.date.getMonth()))];
+            return months.sort((a, b) => b - a);
+        }
+
+        function getMonthName(monthIndex) {
+            const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+            return months[monthIndex];
+        }
+
+        function handleFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                allData = parseCSV(e.target.result);
+                if (allData.length) {
+                    const years = getYears(allData);
+                    const yearSelect = document.getElementById('yearSelect');
+                    yearSelect.innerHTML = '<option value="all">All Years</option>' + 
+                        years.map(y => `<option value="${y}">${y}</option>`).join('');
+                    document.getElementById('dateFilter').style.display = 'flex';
+                    
+                    // Set to most recent year by default
+                    yearSelect.value = years[0];
+                    handleYearChange();
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function handleYearChange() {
+            const year = document.getElementById('yearSelect').value;
+            const monthSelect = document.getElementById('monthSelect');
+            
+            if (year === 'all') {
+                monthSelect.innerHTML = '<option value="all">All Months</option>';
+                filteredData = allData;
+            } else {
+                const months = getMonthsForYear(allData, year);
+                monthSelect.innerHTML = '<option value="all">All Months</option>' + 
+                    months.map(m => `<option value="${m}">${getMonthName(m)}</option>`).join('');
+                // Default to most recent month
+                monthSelect.value = months[0];
+            }
+            filterByDate();
+        }
+
+        function filterByDate() {
+            const year = document.getElementById('yearSelect').value;
+            const month = document.getElementById('monthSelect').value;
+            
+            if (year === 'all') {
+                filteredData = allData;
+            } else if (month === 'all') {
+                filteredData = allData.filter(d => d.date.getFullYear() == year);
+            } else {
+                filteredData = allData.filter(d => 
+                    d.date.getFullYear() == year && d.date.getMonth() == month);
+            }
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const data = filteredData;
+            if (!data.length) return;
+
+            const totalMins = data.reduce((s, d) => s + d.total, 0);
+            const totalHours = data.reduce((s, d) => s + d.hours, 0);
+            const avgDaily = totalMins / data.length;
+            const streak = calculateStreak(allData);
+            
+            // This week (Monday = day 1, Sunday = day 7)
+            const now = new Date();
+            const weekStart = new Date(now);
+            const dayOfWeek = now.getDay();
+            const daysFromMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+            weekStart.setDate(now.getDate() - daysFromMonday);
+            weekStart.setHours(0,0,0,0);
+            const thisWeek = data.filter(d => d.date >= weekStart);
+            const weekTotal = thisWeek.reduce((s, d) => s + d.total, 0);
+            
+            // Today
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const todayData = data.filter(d => {
+                const dd = new Date(d.date);
+                dd.setHours(0,0,0,0);
+                return dd.getTime() === today.getTime();
+            });
+            const todayTotal = todayData.reduce((s, d) => s + d.total, 0);
+
+            // Category totals
+            const categories = {
+                'SRS': data.reduce((s, d) => s + d.srs, 0),
+                'Anime': data.reduce((s, d) => s + d.anime, 0),
+                'Youtube': data.reduce((s, d) => s + d.youtube, 0),
+                'Manga': data.reduce((s, d) => s + d.manga, 0),
+                'LN': data.reduce((s, d) => s + d.ln, 0),
+                'Listening': data.reduce((s, d) => s + d.listening, 0),
+                'Game': data.reduce((s, d) => s + d.game, 0),
+            };
+
+            // Find maximum value for scaling
+            const maxCategoryTime = Math.max(...Object.values(categories).filter(v => v > 0));
+
+            // Best day
+            const bestDay = data.reduce((best, d) => d.total > best.total ? d : best, data[0]);
+            
+            // Reading vs Watching
+            const totalReading = data.reduce((s, d) => s + d.readingTotal, 0);
+            const totalWatching = data.reduce((s, d) => s + d.watchingTotal, 0);
+
+            const latestDate = data[data.length - 1]?.date;
+            document.getElementById('dateInfo').textContent = latestDate ? 
+                `${data.length} days tracked • Last entry: ${latestDate.toLocaleDateString()}` : '';
+
+            // Calculate SRS stats for last 30 days
+            const last30Days = allData.slice(-30);
+            const srsDataWithPercent = last30Days.filter(d => d.srsPercent !== null);
+            const avgSrsPercent = srsDataWithPercent.length > 0
+                ? srsDataWithPercent.reduce((s, d) => s + d.srsPercent, 0) / srsDataWithPercent.length
+                : 0;
+
+            // Check for dark mode
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const chartTextColor = isDark ? '#a8a89c' : '#666666';
+            const chartGridColor = isDark ? '#3d453f' : '#e0e0e0';
+
+            document.getElementById('content').innerHTML = `
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <span class="stat-icon">🔥</span>
+                        <div class="stat-label">Current Streak</div>
+                        <div class="stat-value">${streak} days</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon">📚</span>
+                        <div class="stat-label">Today's Study</div>
+                        <div class="stat-value">${formatTime(todayTotal)}</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon">📅</span>
+                        <div class="stat-label">This Week</div>
+                        <div class="stat-value">${formatTime(weekTotal)}</div>
+                        <div class="stat-sub">Mon - Sun</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon">📊</span>
+                        <div class="stat-label">Total Time</div>
+                        <div class="stat-value">${Math.round(totalHours)}h</div>
+                        <div class="stat-sub">${data.length} days</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-icon">⭐</span>
+                        <div class="stat-label">Daily Average</div>
+                        <div class="stat-value">${formatTime(avgDaily)}</div>
+                    </div>
+                </div>
+
+                <div class="goals-row">
+                    <div class="goal-card">
+                        <div class="goal-progress" style="--progress: ${Math.min(100, (todayTotal / 240) * 100)}%">
+                            <div class="goal-progress-inner">${Math.round((todayTotal / 240) * 100)}%</div>
+                        </div>
+                        <div class="goal-info">
+                            <h4>Daily Study Goal</h4>
+                            <p>Target: 4 hours/day</p>
+                            <p>Progress: ${formatTime(todayTotal)} / 4h</p>
+                        </div>
+                    </div>
+                    <div class="goal-card">
+                        <div class="goal-progress" style="--progress: ${Math.min(100, (weekTotal / 1680) * 100)}%">
+                            <div class="goal-progress-inner">${Math.round((weekTotal / 1680) * 100)}%</div>
+                        </div>
+                        <div class="goal-info">
+                            <h4>Weekly Study Goal</h4>
+                            <p>Target: 28 hours/week</p>
+                            <p>Progress: ${formatTime(weekTotal)} / 28h</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="srs-card">
+                    <h3>SRS Accuracy - Last 30 Days</h3>
+                    <div class="srs-sub">Average: ${avgSrsPercent.toFixed(1)}% • ${srsDataWithPercent.length} days with data</div>
+                    <div class="srs-chart-container">
+                        <canvas id="srsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="main-grid">
+                    <div class="categories-card">
+                        <h3>Study Categories</h3>
+                        ${Object.entries(categories).map(([name, mins]) => `
+                            <div class="category-item">
+                                <div class="category-left">
+                                    <div class="category-dot" style="background:${categoryColors[name]}"></div>
+                                    <span class="category-name">${name}</span>
+                                </div>
+                                <span class="category-value">${formatTime(mins)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div class="analytics-card">
+                        <h3>Study Analytics</h3>
+                        <div class="analytics-sub">${formatTime(totalMins)} total</div>
+                        <div class="analytics-grid">
+                            <div class="chart-container">
+                                <canvas id="donutChart"></canvas>
+                                <div class="chart-center">
+                                    <div class="chart-center-value">${formatTime(totalMins)}</div>
+                                    <div class="chart-center-label">Total</div>
+                                </div>
+                            </div>
+                            <div class="legend">
+                                ${Object.entries(categories).filter(([,v]) => v > 0).map(([name, mins]) => {
+                                    // Scale relative to max value instead of total
+                                    const scalePct = maxCategoryTime > 0 ? ((mins / maxCategoryTime) * 100).toFixed(0) : 0;
+                                    const totalPct = totalMins > 0 ? ((mins / totalMins) * 100).toFixed(0) : 0;
+                                    return `
+                                    <div class="legend-item">
+                                        <div class="legend-left">
+                                            <div class="legend-dot" style="background:${categoryColors[name]}"></div>
+                                            <span class="legend-name">${name}</span>
+                                        </div>
+                                        <div class="legend-bar"><div class="legend-bar-fill" style="width:${scalePct}%;background:${categoryColors[name]}"></div></div>
+                                        <span class="legend-percent">${totalPct}%</span>
+                                        <span class="legend-time">${formatTime(mins)}</span>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="extra-stats">
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">🏆 Best Day</div>
+                        <div class="extra-stat-value">${formatTime(bestDay.total)}</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${bestDay.dateStr}</div>
+                    </div>
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">📖 Total Reading</div>
+                        <div class="extra-stat-value">${formatTime(totalReading)}</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Manga + LN</div>
+                    </div>
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">📺 Total Watching</div>
+                        <div class="extra-stat-value">${formatTime(totalWatching)}</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px">Anime + YouTube</div>
+                    </div>
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">🎮 Gaming Time</div>
+                        <div class="extra-stat-value">${formatTime(categories.Game)}</div>
+                    </div>
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">📈 Days Studied</div>
+                        <div class="extra-stat-value">${data.length}</div>
+                    </div>
+                    <div class="extra-stat">
+                        <div class="extra-stat-label">⏱️ Avg Session</div>
+                        <div class="extra-stat-value">${formatTime(avgDaily)}</div>
+                    </div>
+                </div>
+
+                <div class="sessions-card">
+                    <h3>Recent Sessions</h3>
+                    <table class="sessions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>SRS</th>
+                                <th>Anime</th>
+                                <th>YouTube</th>
+                                <th>Manga</th>
+                                <th>LN</th>
+                                <th>Listening</th>
+                                <th>Game</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.slice(-10).reverse().map(d => `
+                                <tr>
+                                    <td>${d.dateStr}</td>
+                                    <td>${d.srs ? formatTime(d.srs) : '-'}</td>
+                                    <td>${d.anime ? formatTime(d.anime) : '-'}</td>
+                                    <td>${d.youtube ? formatTime(d.youtube) : '-'}</td>
+                                    <td>${d.manga ? formatTime(d.manga) : '-'}</td>
+                                    <td>${d.ln ? formatTime(d.ln) : '-'}</td>
+                                    <td>${d.listening ? formatTime(d.listening) : '-'}</td>
+                                    <td>${d.game ? formatTime(d.game) : '-'}</td>
+                                    <td><strong>${formatTime(d.total)}</strong></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Draw donut chart
+            const ctx = document.getElementById('donutChart').getContext('2d');
+            const chartData = Object.entries(categories).filter(([,v]) => v > 0);
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartData.map(([k]) => k),
+                    datasets: [{
+                        data: chartData.map(([,v]) => v),
+                        backgroundColor: chartData.map(([k]) => categoryColors[k]),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '70%',
+                    plugins: { legend: { display: false } },
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+
+            // Draw SRS chart with theme-aware colors
+            const srsCtx = document.getElementById('srsChart').getContext('2d');
+            if (srsChart) srsChart.destroy();
+            
+            srsChart = new Chart(srsCtx, {
+                type: 'line',
+                data: {
+                    labels: srsDataWithPercent.map(d => d.dateStr),
+                    datasets: [{
+                        label: 'SRS Accuracy',
+                        data: srsDataWithPercent.map(d => d.srsPercent),
+                        borderColor: '#5a8f6a',
+                        backgroundColor: isDark ? 'rgba(122, 176, 138, 0.15)' : 'rgba(90, 143, 106, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#5a8f6a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 50,
+                            max: 100,
+                            ticks: {
+                                callback: value => value + '%',
+                                color: chartTextColor
+                            },
+                            grid: {
+                                color: chartGridColor
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxTicksLimit: 10,
+                                color: chartTextColor
+                            },
+                            grid: {
+                                color: chartGridColor
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize theme on page load
+        initTheme();
+    </script>
+</body>
+</html>
